@@ -29,6 +29,8 @@ export const webHookController = async (req: Request, res: Response) => {
         })
     }
 
+    console.log("GROUP ID:", groupId)
+
     req.io.emit('message', payload);
 
     try {

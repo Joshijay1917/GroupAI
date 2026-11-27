@@ -4,7 +4,7 @@ import { Server } from "socket.io"
 import http from "http"
 import type { NextFunction, Request, Response } from "express"
 
-const PORT = 3000
+const PORT = 3001
 const server = http.createServer(app)
 export const io = new Server(server, {
     cors: { origin: '*' }
