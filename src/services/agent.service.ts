@@ -14,6 +14,7 @@ import { SUMMARY_AI_SYS_PROP } from "../utils/SummaryAISYSPrompt.js";
 import type { CacheService } from "./cache.service.js";
 import Reminder, { type IReminder } from "../models/Reminder.js";
 import type { FollowUp } from "../types/Context/memoryai.js";
+import { generateWithProviders } from "../utils/llmRouter.js";
 
 const ai = new GoogleGenAI({});
 
@@ -35,23 +36,15 @@ class AgentService {
                 context = await this.builder.generateMemoryAI()
             }
             console.log("MemoryAI Context:", context)
-            const response = await ai.models.generateContent({
-                model: process.env.MEMORY_AI ?? "gemma-4-31b-it",
-                contents: JSON.stringify(context),
-                config: {
-                    systemInstruction: MEMOERY_AI_SYS_PROP,
-                    responseMimeType: "application/json"
-                }
-            });
-            console.log("MemoryAI Res:", response.text)
-    
-            if (!response.text) {
-                throw new Error("Memory AI returned empty response.");
-            }
-    
-            const result = JSON.parse(response.text)
+            const rawText = await generateWithProviders(
+                ["groqSmart", "openRouterGemma26B", "openRouterLlama70B"],
+                MEMOERY_AI_SYS_PROP,
+                JSON.stringify(context),
+                true // expectJson = true
+            );
 
-            return result;
+            if (!rawText) throw new Error("Memory AI returned empty response.");
+            return JSON.parse(rawText);
         } catch (error) {
             console.error("Memory AI error: ", error)
             return null;
@@ -189,6 +182,11 @@ class AgentService {
         try {
             const embedding = await AgentService.generateEmbeddings(message)
 
+            if (!embedding.length) {
+                console.warn("Empty embedding returned, skipping vector search.");
+                return [];
+            }
+
             const memories = await Memories.aggregate([
                 {
                     $vectorSearch: {
@@ -238,17 +236,16 @@ class AgentService {
         try {
             // const recentMessages = await Message.find({ groupId: message.groupId }).sort({ createdAt: -1 }).limit(10).lean()
             const context = this.builder.generateDecisionAI();
-            const response = await ai.models.generateContent({
-                model: process.env.DECISION_AI ?? "gemma-4-31b-it",
-                contents: JSON.stringify(context),
-                config: {
-                    systemInstruction: DECISION_AI_SYS_PROP,
-                    responseMimeType: "application/json"
-                }
-            })
-            console.log("Decision AI Res:", JSON.parse(response.text!))
+            const rawText = await generateWithProviders(
+                ["openRouterLlama70B", "groqFast"],
+                DECISION_AI_SYS_PROP,
+                JSON.stringify(context),
+                true
+            );
+            const jsonText = JSON.parse(rawText!)
+            console.log("Decision AI Res:", jsonText)
     
-            return JSON.parse(response.text!);
+            return jsonText;
         } catch (error) {
             console.error("Decision AI error: ", error)
             return null
@@ -265,16 +262,16 @@ class AgentService {
             } else {
                 context = this.builder.generateReplayAI()
             }
-            const response = await ai.models.generateContent({
-                model: process.env.REPLAY_AI ?? "gemma-4-31b-it",
-                contents: JSON.stringify(context),
-                config: {
-                    systemInstruction: REPLAY_AI_SYS_PROP
-                }
-            })
-            console.log("Replay AI Res:", response.text)
+            const response = await generateWithProviders(
+                ["groqSmart", "openRouterGemma26B", "openRouterLlama70B"],
+                REPLAY_AI_SYS_PROP,
+                JSON.stringify(context),
+                false
+            );
+            // const jsonText = JSON.parse(response!)
+            console.log("Replay AI Res:", response)
     
-            return response.text ?? "";
+            return response ?? "";
         } catch (error) {
             console.error("Replay AI Error:", error)
             return "";
@@ -285,17 +282,16 @@ class AgentService {
         console.log("Summary AI Started!")
         try {
             const context = await this.builder.generateSummaryAI(session)
-            const response = await ai.models.generateContent({
-                model: process.env.SUMMARY_AI ?? "gemma-4-31b-it",
-                contents: JSON.stringify(context),
-                config: {
-                    systemInstruction: SUMMARY_AI_SYS_PROP,
-                    responseMimeType: "application/json"
-                }
-            })
-            console.log("Summary AI Res:", response.text)
+            const response = await generateWithProviders(
+                ["openRouterLlama70B", "groqFast"],
+                SUMMARY_AI_SYS_PROP,
+                JSON.stringify(context),
+                false
+            );
+            const jsonText = JSON.parse(response!)
+            console.log("Summary AI Res:", jsonText)
     
-            return JSON.parse(response.text!);
+            return jsonText;
         } catch (error) {
             console.error("Summary AI Error:", error)
             return null

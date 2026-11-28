@@ -129,6 +129,7 @@ export class MessageService {
             })
 
             if(!res.ok) {
+                console.log("Waha:", res)
                 throw new Error("Failed to send message!")
             }
         } catch (error: any) {
