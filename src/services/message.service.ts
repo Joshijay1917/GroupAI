@@ -41,7 +41,6 @@ export class MessageService {
                 aiGenerated: message.aiGenerated,
                 groupId: message.groupId
             })
-            console.log('Stored Message:', messageDoc)
             
             await messageDoc.populate<{ "senderId": IUser }>("senderId")
 
@@ -80,8 +79,6 @@ export class MessageService {
         }
 
         const aiGenerated = senderUser.isBot
-
-        console.log("Get sender user:", senderUser)
 
         const message = await this.storeMessage({
             senderId: senderUser._id,

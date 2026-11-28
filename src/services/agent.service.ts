@@ -32,11 +32,11 @@ class AgentService {
             if(type === "daily_followup" && followUp) {
                 context = await this.builder.generateMemoryAI(followUp)
             } else {
-                context = this.builder.generateMemoryAI()
+                context = await this.builder.generateMemoryAI()
             }
             console.log("MemoryAI Context:", context)
             const response = await ai.models.generateContent({
-                model: "gemma-4-31b-it",
+                model: process.env.MEMORY_AI ?? "gemma-4-31b-it",
                 contents: JSON.stringify(context),
                 config: {
                     systemInstruction: MEMOERY_AI_SYS_PROP,
@@ -239,7 +239,7 @@ class AgentService {
             // const recentMessages = await Message.find({ groupId: message.groupId }).sort({ createdAt: -1 }).limit(10).lean()
             const context = this.builder.generateDecisionAI();
             const response = await ai.models.generateContent({
-                model: "gemma-4-31b-it",
+                model: process.env.DECISION_AI ?? "gemma-4-31b-it",
                 contents: JSON.stringify(context),
                 config: {
                     systemInstruction: DECISION_AI_SYS_PROP,
@@ -266,7 +266,7 @@ class AgentService {
                 context = this.builder.generateReplayAI()
             }
             const response = await ai.models.generateContent({
-                model: "gemma-4-31b-it",
+                model: process.env.REPLAY_AI ?? "gemma-4-31b-it",
                 contents: JSON.stringify(context),
                 config: {
                     systemInstruction: REPLAY_AI_SYS_PROP
@@ -286,7 +286,7 @@ class AgentService {
         try {
             const context = await this.builder.generateSummaryAI(session)
             const response = await ai.models.generateContent({
-                model: "gemma-4-31b-it",
+                model: process.env.SUMMARY_AI ?? "gemma-4-31b-it",
                 contents: JSON.stringify(context),
                 config: {
                     systemInstruction: SUMMARY_AI_SYS_PROP,
