@@ -96,7 +96,7 @@ export const webHookController = async (req: Request, res: Response) => {
             try {
                 const replay = await agent.replyAI("message")
                 await messageService.sendReplay(groupId, replay)
-                await messageService.storeAIMessage(groupId, replay)
+                await messageService.storeAIMessage(message.groupId, replay)
             } finally {
                 await messageService.stopTyping(groupId)
             }
