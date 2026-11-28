@@ -12,6 +12,8 @@ const messageService = new MessageService(cacheService)
 const reminderService = new ReminderService(cacheService)
 reminderService.start()
 
+let lastMessage = "";
+
 export const webHookController = async (req: Request, res: Response) => {
     const data = await req.body;
     console.log("Webhook hit:", data)
@@ -26,6 +28,14 @@ export const webHookController = async (req: Request, res: Response) => {
     if (!groupId) {
         return res.status(400).json({
             message: "GroupId not found!"
+        })
+    }
+
+    if(lastMessage == "") {
+        lastMessage = payload.body
+    } else if(lastMessage == payload.body) {
+        return res.status(500).json({
+            message: "Get same webhook call!"
         })
     }
 
@@ -86,7 +96,7 @@ export const webHookController = async (req: Request, res: Response) => {
             try {
                 const replay = await agent.replyAI("message")
                 await messageService.sendReplay(groupId, replay)
-                await messageService.storeAIMessage(message.groupId, replay)
+                await messageService.storeAIMessage(groupId, replay)
             } finally {
                 await messageService.stopTyping(groupId)
             }
